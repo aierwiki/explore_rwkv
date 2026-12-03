@@ -136,7 +136,33 @@ body.fs .top,body.fs #crumbs{display:none}
 body.fs .dock{width:min(880px,calc(100vw - 24px));padding:6px;gap:8px}
 body.fs .mini{flex-basis:104px;min-height:56px}
 
+.top .voc{font-family:var(--font-body);font-size:12px}
+.top{max-width:calc(100vw - 200px)}
+#cap{margin:0;font-size:13.5px;line-height:1.5;min-height:3em;color:var(--ink)}
+#cap b{margin-right:.8em;font-weight:700}
+#cap i{font-style:normal;font-family:var(--font-mono);font-size:12px;color:var(--muted);margin-left:.8em}
+#cap .tip2{color:var(--muted);margin-left:.8em;font-size:12.5px}
+#gran{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg);flex:none}
+#gran span{font-size:11px;color:var(--muted);padding:0 7px 0 8px}
+#gran button{border:0;border-left:1px solid var(--line);background:transparent;font-size:12px;line-height:1.75;padding:1px 8px;color:var(--muted)}
+#gran button:hover{color:var(--ink)}
+#gran button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.help .legend{margin-top:9px}
+.help .cfgline{margin:8px 0 0;font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+body.fs .dock{width:min(1180px,calc(100vw - 24px));padding:8px;gap:10px}
+body.fs .mini{flex-basis:178px;min-height:92px}
+
+.legend i.lp{background:color-mix(in srgb,var(--surface) 82%,var(--ink));height:11px;opacity:1}
+.legend i.la{background:color-mix(in srgb,var(--surface) 18%,var(--ink))}
+.legend i.ls{background:var(--state)}
+.legend i.le{box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--surface) 18%,var(--ink));background:color-mix(in srgb,var(--surface) 30%,var(--ink))}
+.lbl.a,.lbl.p,.lbl.s{padding:1px 4px;margin:-1px 0 0 -4px;border-radius:4px;background:color-mix(in srgb,var(--surface) 80%,transparent)}
+.lbl.a{font-weight:500}
+.panel{box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 28px rgba(0,0,0,.07)}
+.btn{transition:background-color .12s,border-color .12s,color .12s}
+
 @media (max-width: 900px){
+  #gran span{display:none}
   .top #cfg,.top .voc{display:none}
 }
 @media (max-width: 760px){
@@ -162,65 +188,57 @@ body.fs .mini{flex-basis:104px;min-height:56px}
 </div>
 
 <header class="hud top panel">
-  <h1>RWKV-7 推理图</h1><span id="cfg"></span>
+  <h1>RWKV-7 推理图</h1>
+  <span class="voc" id="voc">一个 2 层的小模型，学会了记和查："a2" 是把 2 记在 a 上，"?a" 是问 a 上记了什么</span>
   <span class="sep"></span>
-  <label for="seq">tokens</label>
+  <label for="seq">输入</label>
   <input id="seq" maxlength="20" spellcheck="false" autocomplete="off" aria-describedby="voc">
-  <span class="voc" id="voc"></span>
-  <button class="btn" id="append" type="button" title="把 argmax 接到序列末尾">+ argmax</button>
+  <button class="btn" id="append" type="button" title="把模型预测的 token 接到输入末尾">接上预测</button>
 </header>
 
 <div class="hud tools panel">
-  <button class="btn" id="fsBtn" type="button" aria-pressed="false" title="全屏看 3D 画面（F）">全屏</button>
+  <button class="btn" id="fsBtn" type="button" aria-pressed="false" title="全屏（F）">全屏</button>
   <button class="btn" id="fit" type="button" title="回到全图（Home）">全图</button>
-  <button class="btn" id="zin" type="button" aria-label="放大">＋</button>
-  <button class="btn" id="zout" type="button" aria-label="缩小">－</button>
-  <button class="btn" id="inspBtn" type="button" aria-pressed="true">检查器</button>
-  <button class="btn" id="helpBtn" type="button" aria-expanded="false" aria-label="操作说明">?</button>
+  <button class="btn" id="helpBtn" type="button" aria-expanded="false" aria-label="操作说明与图例">?</button>
 </div>
 
-<aside class="hud insp panel" id="insp" aria-label="检查器">
-  <div id="inspEmpty">
-    <p class="hint">把指针移到任意张量上，这里显示它的全部数值和算式；点击可固定。</p>
-  </div>
-  <div id="inspBody" hidden>
-    <div class="insp-h"><b id="inspTitle"></b><button class="x" id="inspX" type="button" aria-label="清空检查器">×</button></div>
-    <div id="inspMeta"></div>
-    <canvas id="inspCv"></canvas>
-    <div id="inspText"></div>
-    <button class="btn" id="infoGo" type="button">执行到这里</button>
-  </div>
-  <div class="legend">
-    <span>−<b class="ramp"></b>+</span>
-    <span><i class="flat"></i>参数</span><span><i></i>激活，柱高 = |值|</span><span><i class="st"></i>状态</span><span><i class="em"></i>还没算到</span>
-  </div>
+<aside class="hud insp panel" id="insp" aria-label="指针下这个张量的全部数值" hidden>
+  <div class="insp-h"><b id="inspTitle"></b><button class="x" id="inspX" type="button" aria-label="关闭">×</button></div>
+  <div id="inspMeta"></div>
+  <canvas id="inspCv"></canvas>
+  <div id="inspText"></div>
+  <button class="btn" id="infoGo" type="button">执行到这里</button>
 </aside>
 
 <div class="hud help panel" id="help" hidden>
   <dl>
-    <dt>滚轮 / 双指</dt><dd>缩放；步长的粗细跟着镜头远近变</dd>
-    <dt>拖动</dt><dd>平移。右键或 Shift 拖动是旋转</dd>
-    <dt>悬停</dt><dd>在检查器里看这个张量的全部数值；点击固定，Esc 取消</dd>
-    <dt>点灰格子</dt><dd>执行到那个张量</dd>
     <dt>空格 / →</dt><dd>下一步。← 是上一步</dd>
-    <dt>↑ ↓ / 1–5</dt><dd>换步长：时间步、Block、模块、阶段、张量</dd>
-    <dt>小地图</dt><dd>点击或拖动移动镜头，双击放大到所在模块</dd>
-    <dt>Home</dt><dd>回到全图</dd>
-    <dt>F</dt><dd>进入或退出全屏，全屏时只留一条窄的控制栏</dd>
+    <dt>滚轮</dt><dd>缩放；镜头越近，每一步走得越细</dd>
+    <dt>拖动</dt><dd>平移。右键或 Shift 拖动是旋转</dd>
+    <dt>悬停</dt><dd>看这个张量的全部数值；点击固定，Esc 取消</dd>
+    <dt>点灰方块</dt><dd>执行到那个张量</dd>
+    <dt>点后面的状态</dt><dd>回到过去的那一步</dd>
+    <dt>F / Home</dt><dd>全屏 / 回到全图</dd>
   </dl>
+  <div class="legend">
+    <span>−<b class="ramp"></b>+</span>
+    <span><i class="lp"></i>浅色托盘：参数</span><span><i class="la"></i>深色托盘：激活，越高绝对值越大</span><span><i class="ls"></i>青色托盘：状态</span><span><i class="la le"></i>空托盘：还没算到</span>
+  </div>
+  <p class="cfgline" id="cfg"></p>
 </div>
 
-<section class="hud dock panel" aria-label="位置与执行控制">
+<section class="hud dock panel" aria-label="讲解与执行控制">
   <div class="mini" title="小地图：点击或拖动移动镜头，双击放大到所在模块"><canvas id="mini"></canvas></div>
   <div class="ctl">
+    <p id="cap" aria-live="polite"></p>
     <div class="row1">
       <button class="btn" id="tprev" type="button" aria-label="上一步">◀</button>
       <button class="btn go" id="tnext" type="button">下一步 ▶</button>
       <button class="btn" id="play" type="button" aria-pressed="false">自动</button>
+      <div id="gran" role="group" aria-label="每一步走多大"><span>步长</span><button type="button" data-g="1">时间步</button><button type="button" data-g="2">Block</button><button type="button" data-g="3">模块</button><button type="button" data-g="4">阶段</button><button type="button" data-g="5">张量</button></div>
       <ol id="toks" aria-label="时间步"></ol>
-      <button class="btn" id="follow" type="button" aria-pressed="true">镜头跟随</button>
+      <button class="btn" id="follow" type="button" aria-pressed="true" title="每走一步，镜头自动对准刚算出的部分">跟随</button>
     </div>
-    <ol id="crumbs" aria-label="当前位置，每一级都可以单独前进后退"></ol>
     <div id="scrub" role="slider" aria-label="这个时间步内的执行进度" tabindex="0"><div class="track"></div><div class="fill" id="scrubFill"></div><div id="scrubTicks"></div><div class="knob" id="scrubKnob"></div></div>
   </div>
 </section>
@@ -317,8 +335,8 @@ const st = {text: W.ref.seq, t: 0, ex: 0, G: 1, follow: true, an: null, last: nu
 let steps = [];
 const TS = [], BYID = {}, EDGES = [], GROUPS = [], GLYPHS = [], STG = [];
 const X0 = 30, BR = 24, BLK = 160, EF = -19;
-/* 时间线放在计算图下方：时间沿 f 向右，每层的 state 一行 */
-const TLX = 210, TLF = EF - 3, TLP = 8;
+/* 时间用纵深表示：过去的每个时间步在板子后面排成一行（x 越小越早），第 k 行离板子 k 个 HSTEP */
+const HX0 = -10, HSTEP = 11;
 let MB = {f0: 0, f1: 1, x0: 0, x1: 1};
 const fmt = v => (Math.abs(v) < 0.0005 ? '0' : (Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(3)));
 const all = n => Array.from({length: n}, (_, i) => i);
@@ -350,13 +368,11 @@ function layout(){
   TS.length = 0; EDGES.length = 0; GROUPS.length = 0; GLYPHS.length = 0; ORD.length = 0; for (const k in BYID) delete BYID[k];
   const nT = steps.length;
 
-  /* ---- 时间线：每个时间步结束时各层的状态快照和输出分布 ---- */
+  /* ---- 过去的时间步：各层在那一步结束时的状态、当时的输出分布。位置在每帧建网格时按当前时间步重排 ---- */
   for (let t = 0; t < nT; t++){
-    const f = TLF + t * TLP;
-    for (let l = 0; l < L; l++) T_(`ov.S${l}.${t}`, '', N, N, TLX + l * 9.5, f, 's', () => steps[t].b[l].S, {heads: H, s: 0.5, ov: t, long: `block ${l} state，t = ${t}`});
-    T_(`ov.p.${t}`, '', V, 1, TLX + L * 9.5 + 0.3, f, 'a', () => steps[t].p, {s: 0.5, ov: t, prob: true, long: `p(next)，t = ${t}`});
+    for (let l = 0; l < L; l++) T_(`ov.S${l}.${t}`, '', N, N, 0, l * BLK + 56, 's', () => steps[t].b[l].S, {heads: H, s: 0.5, ov: t, long: `block ${l} 的 state，t = ${t} 结束时`});
+    T_(`ov.p.${t}`, '', 1, V, 0, L * BLK + 24.25, 'a', () => steps[t].p, {s: 0.5, ov: t, prob: true, long: `p(next)，t = ${t}`});
   }
-  GROUPS.push({id: 'seq', title: '时间线', sub: '每个时间步结束时各层的 state 与 p(next)，点击跳到那一步', x0: TLX - 6, x1: TLX + L * 9.5 + 6, f0: TLF - 3, f1: TLF + Math.max(6, nT) * TLP + 1});
 
   /* ---- 嵌入 ---- */
   const emb = T_('emb', 'emb.weight', V, C, 0, EF, 'p', () => P('emb'), {long: 'emb.weight'});
@@ -387,7 +403,7 @@ function layout(){
     b.x0 = Math.min(b.x0, t.x); b.x1 = Math.max(b.x1, t.x + t.w); b.f0 = Math.min(b.f0, t.f); b.f1 = Math.max(b.f1, t.f + t.d);
   }
   for (const k in sm) STG.push(sm[k]);
-  MB = {f0: EF - 7, f1: fz + 34, x0: -9, x1: TLX + L * 9.5 + 9};
+  MB = {f0: EF - 13, f1: fz + 38, x0: HX0 - 4 * HSTEP - 3, x1: 201};
 }
 
 function block(l, f0){
@@ -511,15 +527,15 @@ function block(l, f0){
 const canvas = document.querySelector('#gl'), stage = document.querySelector('#stage'), labelBox = document.querySelector('#labels'), tip = document.querySelector('#tip');
 const $ = s => document.querySelector(s);
 const gl = canvas.getContext('webgl', {antialias: true, alpha: false});
-let sbuf, dbuf, uM, sdata = new Float32Array(7 * 6 * 60000), ns = 0, sdirty = true;
+let sbuf, dbuf, uM, uF, sdata = new Float32Array(7 * 6 * 60000), ns = 0, sdirty = true;
 const dyn = new Float32Array(7 * 30000), dynT = new Float32Array(7 * 12000); let nd = 0, ndt = 0;
 function initGL(){
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec4 c;uniform mat4 m;varying vec4 vc;void main(){vc=c;gl_Position=m*vec4(p,1.0);}'));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec4 vc;void main(){gl_FragColor=vc;}'));
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec4 c;uniform mat4 m;varying vec4 vc;varying float vf;void main(){vc=c;vf=clamp((-12.0-p.x)/125.0,0.0,0.86);gl_Position=m*vec4(p,1.0);}'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec4 vc;varying float vf;uniform vec3 fog;void main(){gl_FragColor=vec4(mix(vc.rgb,fog,vf),vc.a);}'));
   gl.linkProgram(prog); gl.useProgram(prog);
-  uM = gl.getUniformLocation(prog, 'm');
+  uM = gl.getUniformLocation(prog, 'm'); uF = gl.getUniformLocation(prog, 'fog');
   gl.enableVertexAttribArray(gl.getAttribLocation(prog, 'p')); gl.enableVertexAttribArray(gl.getAttribLocation(prog, 'c'));
   sbuf = gl.createBuffer(); dbuf = gl.createBuffer();
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -531,13 +547,41 @@ function sQuad(a, b, c2, d, col, sh){
   put(sdata, ns++, a[0], a[1], a[2], col, sh, 1); put(sdata, ns++, b[0], b[1], b[2], col, sh, 1); put(sdata, ns++, c2[0], c2[1], c2[2], col, sh, 1);
   put(sdata, ns++, a[0], a[1], a[2], col, sh, 1); put(sdata, ns++, c2[0], c2[1], c2[2], col, sh, 1); put(sdata, ns++, d[0], d[1], d[2], col, sh, 1);
 }
-function sCell(x, z, sz, h, col){
-  const x0 = x - sz / 2, x1 = x + sz / 2, z0 = z - sz / 2, z1 = z + sz / 2;
-  sQuad([x0, h, z0], [x0, h, z1], [x1, h, z1], [x1, h, z0], col, 1);
-  if (h < 0.06) return;
-  sQuad([x0, 0, z1], [x1, 0, z1], [x1, h, z1], [x0, h, z1], col, 0.8);
-  sQuad([x1, 0, z0], [x1, h, z0], [x1, h, z1], [x1, 0, z1], col, 0.68);
-  sQuad([x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], col, 0.62);
+/* 侧面：底边压暗一点，像贴着底板的阴影；四个面各有固定的明暗，光从左前上方来 */
+function sSide(xa, za, xb, zb, h, col, sh, y0){
+  if ((ns + 6) * 7 > sdata.length){ const n = new Float32Array(sdata.length * 2); n.set(sdata); sdata = n; }
+  const lo = sh * 0.72;
+  put(sdata, ns++, xa, y0, za, col, lo, 1); put(sdata, ns++, xb, y0, zb, col, lo, 1); put(sdata, ns++, xb, h, zb, col, sh, 1);
+  put(sdata, ns++, xa, y0, za, col, lo, 1); put(sdata, ns++, xb, h, zb, col, sh, 1); put(sdata, ns++, xa, h, za, col, sh, 1);
+}
+/* 一个格子是托盘上的一块瓷片：顶面外圈压暗、中间是本色，看上去有倒角；高出托盘的部分才画侧面 */
+function sCell(x, z, sz, h, col, y0){
+  const a = sz / 2, b = a * 0.78, x0 = x - a, x1 = x + a, z0 = z - a, z1 = z + a, hi = h + 0.004;
+  sQuad([x0, h, z0], [x0, h, z1], [x1, h, z1], [x1, h, z0], col, 0.84);
+  sQuad([x - b, hi, z - b], [x - b, hi, z + b], [x + b, hi, z + b], [x + b, hi, z - b], col, 1.03);
+  if (h - y0 < 0.05) return;
+  sSide(x1, z0, x1, z1, h, col, 0.8, y0);
+  sSide(x0, z1, x1, z1, h, col, 0.72, y0);
+  sSide(x0, z0, x1, z0, h, col, 0.64, y0);
+  sSide(x0, z0, x0, z1, h, col, 0.54, y0);
+}
+const trayTop = t => t.low ? 0.03 : 0.09;
+/* 一个格子的顶面高度：没算到时贴着托盘；参数是平的；激活越高绝对值越大 */
+function cellH(t, v){
+  const y = trayTop(t);
+  if (!t.done) return y + 0.012;
+  if (t.prob) return y + 0.05 + v * (t.ov != null ? 2 : 5);
+  if (t.kind === 'p' || t.low) return y + 0.05;
+  return y + 0.07 + 1.5 * Math.abs(v) / (t.max || 1) * (t.ov != null ? 0.6 : 1);
+}
+function sBox(x0, f0, x1, f1, yt, yb, col){
+  const z0 = -f0, z1 = -f1;
+  sQuad([x0, yt, z0], [x0, yt, z1], [x1, yt, z1], [x1, yt, z0], col, 1);
+  if (yb >= yt) return;
+  sQuad([x1, yb, z0], [x1, yb, z1], [x1, yt, z1], [x1, yt, z0], col, 0.88);
+  sQuad([x0, yb, z0], [x1, yb, z0], [x1, yt, z0], [x0, yt, z0], col, 0.8);
+  sQuad([x0, yb, z1], [x1, yb, z1], [x1, yt, z1], [x0, yt, z1], col, 0.74);
+  sQuad([x0, yb, z0], [x0, yb, z1], [x0, yt, z1], [x0, yt, z0], col, 0.66);
 }
 function dQuad(p0, p1, p2, p3, c, a){
   const tr = a < 0.999, arr = tr ? dynT : dyn; let n = tr ? ndt : nd;
@@ -555,6 +599,10 @@ const mix = (a, b, t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2
 function readTheme(){
   for (const k of ['bg','surface','ink','muted','line','pos','neg','state','accent']) COL[k] = hex('--' + k);
   COL.zero = mix(COL.bg, COL.line, 0.55); COL.empty = mix(COL.bg, COL.line, 0.28); COL.edge = mix(COL.bg, COL.muted, 0.6); COL.frame = mix(COL.bg, COL.muted, 0.45);
+  /* 托盘的颜色说明张量是什么：深色 = 激活，浅色 = 参数，青色 = 状态；em* 是还没算到时格子的颜色 */
+  const dk = COL.bg[0] + COL.bg[1] + COL.bg[2] < 1.5;
+  COL.plA = mix(COL.surface, COL.ink, dk ? 0.2 : 0.84); COL.plP = mix(COL.surface, COL.ink, dk ? 0.09 : 0.15); COL.plL = mix(COL.surface, COL.ink, 0.1);
+  COL.emA = mix(COL.plA, COL.surface, dk ? 0.3 : 0.1); COL.emS = mix(COL.state, COL.surface, 0.3);
   sdirty = true;
 }
 const heat = u => { const a = Math.pow(Math.min(1, Math.abs(u)), 0.6); return mix(COL.zero, u >= 0 ? COL.pos : COL.neg, a); };
@@ -562,19 +610,25 @@ const heat = u => { const a = Math.pow(Math.min(1, Math.abs(u)), 0.6); return mi
 const isDone = t => t.ov != null ? (t.ov < st.t || (t.ov === st.t && st.ex >= ORD.length)) : (t.ord < 0 || t.ord < st.ex);
 function buildMesh(now){
   ns = 0;
+  /* 底板：整个模型是一块有厚度的板，模块和阶段是板上颜色略深的分区 */
+  for (const g of GROUPS) if (!g.lvl) sBox(g.x0 - 1, g.f0, g.x1 + 1, g.f1, -0.12, -1.7, COL.surface);
+  for (const g of GROUPS) if (g.lvl) sBox(g.x0, g.f0, g.x1, g.f1, -0.08, -0.08, mix(COL.surface, COL.ink, 0.035));
+  for (const b of STG) sBox(b.x0 - 0.8, b.f0 - 0.8, b.x1 + 0.8, b.f1 + 0.8, -0.04, -0.04, mix(COL.surface, COL.ink, 0.075));
   let pa = 1; if (st.an){ pa = clamp((now - st.an.t0) / 380, 0, 1); pa = pa * pa * (3 - 2 * pa); }
   for (const t of TS){
+    if (t.ov != null){ t.vis = t.ov < st.t; t.done = t.vis; if (!t.vis) continue; t.x = HX0 - (st.t - t.ov) * HSTEP; }
     const d = t.get(); let mx = 1e-9; for (let i = 0; i < d.length; i++) mx = Math.max(mx, Math.abs(d[i]));
     t.data = d; t.max = mx; t.done = isDone(t);
+    const y0 = trayTop(t), m = 0.3 * t.s, plate = t.kind === 's' ? COL.state : (t.low ? COL.plL : (t.kind === 'p' ? COL.plP : COL.plA)), em = t.kind === 's' ? COL.emS : (t.low ? mix(COL.plL, COL.ink, 0.06) : COL.emA);
+    sBox(t.x - m, t.f - m, t.x + t.w + m, t.f + t.d + m, y0, -0.04, plate);
     const sz = 0.9 * t.s, grow = st.an && t.ord >= st.an.a && t.ord < st.an.b ? pa : 1;
     for (let i = 0; i < d.length; i++){
-      const [x, z] = cellXZ(t, i), u = d[i] / mx;
-      if (!t.done){ sCell(x, z, sz, 0.02, COL.empty); continue; }
-      let h = 0.02, col;
-      if (t.prob){ col = mix(COL.zero, COL.pos, Math.pow(d[i], 0.5)); h = 0.05 + d[i] * (t.ov != null ? 2 : 5); }
-      else { col = heat(u); if (t.kind !== 'p') h = (t.low ? 0.08 : 0.1 + 1.25 * Math.abs(u)) * (t.ov != null ? 0.6 : 1); }
-      if (grow < 1){ col = mix(COL.empty, col, grow); h = 0.02 + (h - 0.02) * grow; }
-      sCell(x, z, sz, h, col);
+      const [x, z] = cellXZ(t, i);
+      if (!t.done){ sCell(x, z, sz, y0 + 0.012, em, y0); continue; }
+      let h = cellH(t, d[i]), col = t.prob ? mix(COL.zero, COL.pos, Math.pow(d[i], 0.5)) : heat(d[i] / mx);
+      if (t.low) col = mix(plate, col, 0.6);
+      if (grow < 1){ col = mix(em, col, grow); h = y0 + 0.012 + (h - y0 - 0.012) * grow; }
+      sCell(x, z, sz, h, col, y0);
     }
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, sbuf); gl.bufferData(gl.ARRAY_BUFFER, sdata.subarray(0, ns * 7), gl.DYNAMIC_DRAW);
@@ -583,10 +637,10 @@ function buildMesh(now){
 }
 
 /* ---------- 地图式相机 ---------- */
-const FOV = 4 * Math.PI / 180, TH = Math.tan(FOV / 2); let NR = 20;
+const FOV = 13 * Math.PI / 180, TH = Math.tan(FOV / 2); let NR = 20;
 /* 默认从侧面看：计算方向 f 在屏幕上从左到右，向量竖着排，残差流在最上面 */
-const YAW0 = Math.PI / 2;
-const cam = {tx: 100, tz: -160, dist: 2400, yaw: YAW0, pitch: 0.8}, goal = {...cam};
+const YAW0 = Math.PI / 2, PITCH0 = 0.86; let ease = 0.18;
+const cam = {tx: 100, tz: -160, dist: 2400, yaw: YAW0, pitch: PITCH0}, goal = {...cam};
 let VP = new Float32Array(16), eye = [0, 0, 0], vw = 1, vh = 1;
 const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; };
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
@@ -600,7 +654,7 @@ function basis(c){
 function rayDir(px, py, b){ const nx = px / vw * 2 - 1, ny = 1 - py / vh * 2, asp = vw / vh; return norm([-b.z[0] + b.x[0]*nx*TH*asp + b.y[0]*ny*TH, -b.z[1] + b.x[1]*nx*TH*asp + b.y[1]*ny*TH, -b.z[2] + b.x[2]*nx*TH*asp + b.y[2]*ny*TH]); }
 function groundHit(px, py, c, y0 = 0){ const b = basis(c), d = rayDir(px, py, b); if (d[1] > -1e-3) return null; const t = (y0 - b.e[1]) / d[1]; return [b.e[0] + d[0]*t, b.e[2] + d[2]*t]; }
 function updateCamera(){
-  for (const k of ['tx','tz','dist','yaw','pitch']) cam[k] += (goal[k] - cam[k]) * 0.18;
+  for (const k of ['tx','tz','dist','yaw','pitch']) cam[k] += (goal[k] - cam[k]) * ease;
   const b = basis(cam); eye = b.e; const {x, y, z} = b, asp = vw / vh;
   const Vm = [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,eye),-dot(y,eye),-dot(z,eye),1];
   const f = 1 / TH, nr = NR = Math.max(10, cam.dist * 0.25), fr = cam.dist * 4 + 600, Pm = [f/asp,0,0,0, 0,f,0,0, 0,0,(fr+nr)/(nr-fr),-1, 0,0,2*fr*nr/(nr-fr),0];
@@ -629,7 +683,7 @@ function label(text, x, y, z, cls, size, mode){
   else {
     if (mode === 'a') ly -= h + 3;
     let ok = false;
-    for (let k = 0; k < 3 && !ok; k++){ ok = true; for (const r of placed) if (lx < r[2] && lx + w > r[0] && ly < r[3] && ly + h > r[1]){ ok = false; break; } if (!ok) ly -= h + 1; }
+    for (let k = 0; k < 5 && !ok; k++){ ok = true; for (const r of placed) if (lx < r[2] && lx + w > r[0] && ly < r[3] && ly + h > r[1]){ ok = false; break; } if (!ok) ly -= h + 1; }
     if (!ok) return;
     placed.push([lx - 3, ly - 1, lx + w + 3, ly + h + 1]);
   }
@@ -642,7 +696,7 @@ function label(text, x, y, z, cls, size, mode){
   el.style.transform = `translate(${lx.toFixed(1)}px,${ly.toFixed(1)}px)`;
   el.style.display = '';
 }
-function fill(x0, f0, x1, f1, c, a){ dQuad([x0, -0.3, -f0], [x1, -0.3, -f0], [x1, -0.3, -f1], [x0, -0.3, -f1], c, a); }
+function fill(x0, f0, x1, f1, c, a, y){ dQuad([x0, y, -f0], [x1, y, -f0], [x1, y, -f1], [x0, y, -f1], c, a); }
 
 /* =====================================================================
    四、每帧：连线、框、高亮、文字
@@ -655,10 +709,12 @@ function drawDynamic(){
   /* 连线：从来源张量的后沿到目标张量的前沿 */
   const sel = st.pin ? st.pin.t.id : (st.hov ? st.hov.t.id : ''), lastIds = st.last && st.G >= 4 ? st.last.ids : null;
   if (st.last && st.G >= 2) rect(st.last.x0 - 1, st.last.f0 - 1, st.last.x1 + 1, st.last.f1 + 1, COL.accent, 2.4, 1, 0.05);
+  const pulse = st.an ? clamp((performance.now() - st.an.t0) / 380, 0, 1) : null;
   if (ppu > 1.6) for (const [a, b, k] of EDGES){
     const A = BYID[a], B = BYID[b]; if (!A || !B) continue;
     const on = dep && dep.h.t.id === b && hot.has(a), touch = sel === a || sel === b;
     const p0 = B.f >= A.f + A.d ? anchor(A, true) : [A.x + (B.x > A.x ? A.w : 0), 0.03, -(A.f + A.d / 2)], p1 = B.f >= A.f + A.d ? anchor(B, false) : [B.x + (B.x > A.x ? 0 : B.w), 0.03, -(B.f + B.d / 2)];
+    if (pulse != null && B.ord >= st.an.a && B.ord < st.an.b){ const u0 = Math.max(0, pulse - 0.22), q0 = [p0[0] + (p1[0] - p0[0]) * u0, 0.14, p0[2] + (p1[2] - p0[2]) * u0], q1 = [p0[0] + (p1[0] - p0[0]) * pulse, 0.14, p0[2] + (p1[2] - p0[2]) * pulse]; line(q0, q1, COL.accent, 3, 1); }
     if (on) line(p0, p1, COL.accent, 2.2, 1);
     else if (k === 'spine') line(p0, p1, COL.ink, 2.5, 0.85);
     else if (touch || (lastIds && lastIds.has(b))) line(p0, p1, COL.ink, 1.3, 0.85);
@@ -666,29 +722,29 @@ function drawDynamic(){
   }
   if (ppu > 3.5) for (const g of GLYPHS) label(g[0], g[1], 0, -g[2], 'g2', clamp(2.2 * ppu, 11, 30), true);
   /* 分组框与标题；镜头拉远时给每个阶段铺一层底色、写上阶段名，远看是一张结构图 */
-  const ovw = clamp((7 - ppu) / 3, 0, 1);
+  /* 板子落在桌面上的影子 */
+  for (const g of GROUPS) if (!g.lvl) for (let i = 1; i <= 30; i++){ const e = 0.24 * i; fill(g.x0 - 1 - e * 0.5, g.f0 - e, g.x1 + 1 + e * 1.3, g.f1 + e, [0, 0, 0], 0.0052, -1.74 - e * 0.004); }
   for (const s of STG){
-    if (ovw > 0) fill(s.x0 - 0.8, s.f0 - 0.8, s.x1 + 0.8, s.f1 + 0.8, COL.ink, 0.06 * ovw);
-    if (ppu > 2 && ppu < 18) label(ppu < 6 ? STAGE_S[s.stage] : STAGE[s.stage], s.x0 - 0.8, 0, -(s.f0 - 0.8), 'st', clamp(1.7 * ppu, 11, 13), 'a');
+    if (ppu > 2 && ppu < 18 && (ppu >= 6 || s.f1 - s.f0 > 6)) label(ppu < 6 ? STAGE_S[s.stage] : STAGE[s.stage], s.x0 - 0.8, 0, -(s.f0 - 0.8), 'st', clamp(1.7 * ppu, 11, 13), 'a');
   }
   for (const g of GROUPS){
-    rect(g.x0, g.f0, g.x1, g.f1, COL.frame, g.lvl ? 1.2 : 1.6, g.lvl ? 0.7 : 0.95, 0.02);
     if (g.title) label(g.title, g.x0, 0, -g.f0, 'g', clamp(2.6 * ppu, 13, 24), 'a');
     else if (ppu > 1.8) label(g.sub.split('· ')[1], g.x0, 0, -g.f0, 'g m', clamp(2.2 * ppu, 12, 18), 'a');
     if (g.title && g.sub && ppu > 4.5) label(g.sub, g.x0, 0, -g.f0, 'g2', 11, 'a');
   }
   /* 状态张量的边框；当前 token 在 emb 里的那一行；序列里当前时间步 */
-  for (const t of TS) if (t.kind === 's' && t.ov == null) rect(t.x - 0.35, t.f - 0.35, t.x + t.w + 0.35, t.f + t.d + 0.35, COL.state, 2, 1);
   const tk = cur().tok; rect(-0.3, EF + tk - 0.05, C + 0.3, EF + tk + 1.05, COL.ink, 2, 1, 0.06);
-  /* 时间线：当前时间步的框、每层 state 沿时间的传递、token 与预测 */
-  const TF = t => TLF + t * TLP, tlb = TLX + L * 9.5;
-  rect(TLX - 1, TF(st.t) - 1, tlb + 1.4, TF(st.t) + 5.3, COL.ink, 2, 1);
-  for (let t = 1; t < steps.length; t++) for (let l = 0; l < L; l++){ const x = TLX + l * 9.5 + 4.25; line([x, 0.03, -(TF(t - 1) + 4.1)], [x, 0.03, -(TF(t) - 0.1)], COL.state, 1.5, 1); }
-  for (let t = 0; t < steps.length; t++){
-    const f = TF(t) + 2.1, s = steps[t], nxt = t + 1 < steps.length ? steps[t + 1].tok : -1;
-    label(VOCAB[s.tok], TLX - 2.8, 0, -f, 'tok' + (t === st.t ? ' cur' : ''), clamp(1.9 * ppu, 11, 26), true);
-    if (ppu > 2.6 && (t < st.t || (t === st.t && st.ex >= ORD.length))) label('→' + VOCAB[s.arg], tlb + 3.6, 0, -f, 'pred' + (nxt < 0 ? '' : (nxt === s.arg ? ' ok' : '')), clamp(1.3 * ppu, 9, 16), true);
+  /* 过去的时间步：一行一个，越早越远。青色的线是状态沿时间传下来的路径，最近一行直接接到这一步的 state (t−1) */
+  for (let k = 1; k <= st.t; k++){
+    const s = steps[st.t - k], x0 = HX0 - k * HSTEP, xc = x0 + 4.25;
+    line([xc, -0.02, -(EF - 6)], [xc, -0.02, -(L * BLK + 30)], COL.edge, 1, 0.3);
+    for (let l = 0; l < L; l++){ const f = l * BLK + 58; line([x0 + 8.6, 0.04, -f], [k === 1 ? X0 - 0.3 : x0 + HSTEP - 0.1, 0.04, -f], COL.state, k === 1 ? 2.4 : 1.6, 1); }
+    if (ppu > 1.5 && k <= 9){
+      label(VOCAB[s.tok], xc, 0, -(EF - 9), 'tok', clamp(2.2 * ppu, 11, 20), true);
+      label('→' + VOCAB[s.arg], xc, 0, -(L * BLK + 33.5), 'pred' + (steps[st.t - k + 1].tok === s.arg ? ' ok' : ''), clamp(1.7 * ppu, 10, 15), true);
+    }
   }
+  for (let l = 1; l <= L; l++) line([-4, 0, -(l * BLK - 4.5)], [198, 0, -(l * BLK - 4.5)], COL.frame, 1.4, 0.9);
 
   /* 张量名：放大后显示完整表达式 */
   if (ppu > 4.4){
@@ -703,14 +759,14 @@ function drawDynamic(){
   }
   /* 悬停或固定的格子：自己用墨色框，来源用强调色框 */
   if (dep){
-    const hl = (t, idx, col, px) => { const [x, z] = cellXZ(t, idx), r = 0.5 * t.s, y = 0.07 + (t.kind === 'p' || !t.max ? 0 : (t.prob ? 0.05 + t.data[idx] * 5 : (t.low ? 0.08 : 0.1 + 1.25 * Math.abs(t.data[idx]) / t.max))); line([x-r,y,z-r],[x+r,y,z-r],col,px); line([x+r,y,z-r],[x+r,y,z+r],col,px); line([x+r,y,z+r],[x-r,y,z+r],col,px); line([x-r,y,z+r],[x-r,y,z-r],col,px); };
+    const hl = (t, idx, col, px) => { const [x, z] = cellXZ(t, idx), r = 0.5 * t.s, y = cellH(t, t.data[idx]) + 0.03; line([x-r,y,z-r],[x+r,y,z-r],col,px); line([x+r,y,z-r],[x+r,y,z+r],col,px); line([x+r,y,z+r],[x-r,y,z+r],col,px); line([x-r,y,z+r],[x-r,y,z-r],col,px); };
     for (const [sid, idxs] of dep.src){ const t = BYID[sid]; if (!t) continue; for (const i of idxs) hl(t, i, COL.accent, 1.6); }
     hl(dep.h.t, dep.h.idx, COL.ink, 2.4);
   }
   /* 放得很大时，在格子上直接写数值 */
   if (ppu > 30) for (const t of TS){
     if (t.ov != null || !t.data || !t.done) continue;
-    for (let i = 0; i < t.data.length; i++){ const [x, z] = cellXZ(t, i), p = project(x, 0, z); if (!p || p[0] < 0 || p[0] > vw || p[1] < 0 || p[1] > vh) continue; label(t.data[i].toFixed(2), x, 0.02, z, 'num', clamp(0.24 * ppu, 8, 11), true); }
+    for (let i = 0; i < t.data.length; i++){ const [x, z] = cellXZ(t, i), p = project(x, 0, z); if (!p || p[0] < 0 || p[0] > vw || p[1] < 0 || p[1] > vh) continue; label(t.data[i].toFixed(2), x, cellH(t, t.data[i]) + 0.02, z, 'num', clamp(0.24 * ppu, 8, 11), true); }
   }
   for (let i = nl; i < pool.length; i++) if (pool[i].style.display !== 'none') pool[i].style.display = 'none';
 }
@@ -720,7 +776,7 @@ function cellAt(px, py){
   const g = groundHit(px, py, cam, 0.15); if (!g) return null;
   const x = g[0], f = -g[1];
   for (let n = TS.length - 1; n >= 0; n--){
-    const t = TS[n]; if (x < t.x || x > t.x + t.w || f < t.f || f > t.f + t.d) continue;
+    const t = TS[n]; if (t.vis === false || x < t.x || x > t.x + t.w || f < t.f || f > t.f + t.d) continue;
     const lx = (x - t.x) / t.s, i = Math.floor((f - t.f) / t.s), h = Math.floor(lx / (t.cols + 1)), j = Math.floor(lx - h * (t.cols + 1));
     if (j >= t.cols || h >= t.heads || i >= t.rows) continue;
     return {t, idx: h * t.rows * t.cols + i * t.cols + j};
@@ -739,7 +795,7 @@ function fitCv(cv, w, h){ const dpr = Math.min(2, window.devicePixelRatio || 1);
 /* 把一个张量画成二维图，朝向和三维里一致：行号沿水平方向，列号（和 head）沿竖直方向。向量画成带数值的列表 */
 function drawTensor(t, d, sel, done){
   const cv = $('#inspCv'), Wc = 290; let am = 1e-9; for (const v of d) am = Math.max(am, Math.abs(v));
-  const colOf = v => !done ? css(COL.empty) : (t.prob ? css(mix(COL.zero, COL.pos, Math.pow(v, 0.5))) : css(heat(v / am)));
+  const colOf = v => !done ? css(t.kind === 's' ? COL.emS : COL.emA) : (t.prob ? css(mix(COL.zero, COL.pos, Math.pow(v, 0.5))) : css(heat(v / am)));
   if (t.heads === 1 && (t.rows === 1 || t.cols === 1)){
     const n = d.length, rh = clamp(Math.floor(292 / n), 4, 17), g = fitCv(cv, Wc, n * rh + 2), x0 = 28, bw = 168, mid = x0 + (t.prob ? 0 : bw / 2), tok = n === V && (t.prob || t.id === 'logits');
     g.font = '10.5px "IBM Plex Mono",Menlo,Consolas,monospace'; g.textBaseline = 'middle';
@@ -753,6 +809,7 @@ function drawTensor(t, d, sel, done){
     return;
   }
   const nx = t.rows, ny = t.heads * t.cols + (t.heads - 1), cs = clamp(Math.floor(Math.min(Wc / nx, 330 / ny)), 3, 26), g = fitCv(cv, Wc, ny * cs + 1), gap = cs > 5 ? 1 : 0, per = t.rows * t.cols;
+  g.fillStyle = css(t.kind === 's' ? COL.state : (t.kind === 'p' ? COL.plP : COL.plA)); g.fillRect(0, 0, nx * cs - gap, ny * cs - gap);
   g.font = '9px "IBM Plex Mono",Menlo,Consolas,monospace'; g.textBaseline = 'middle'; g.textAlign = 'center';
   let sx = -1, sy = -1;
   for (let idx = 0; idx < d.length; idx++){
@@ -764,9 +821,9 @@ function drawTensor(t, d, sel, done){
   if (sx >= 0){ g.strokeStyle = css(COL.ink); g.lineWidth = 2; g.strokeRect(sx - 0.5, sy - 0.5, cs, cs); g.fillStyle = css(COL.ink, 0.12); g.fillRect(sx, 0, cs - gap, ny * cs); g.fillRect(0, sy, nx * cs, cs - gap); }
 }
 function renderInsp(){
-  const el = $('#insp'); el.hidden = !st.insp; if (!st.insp) return;
-  let h = st.pin || st.hov || (st.fs ? null : st.seen); if (h && !BYID[h.t.id]) h = null;
-  $('#inspBody').hidden = !h; $('#inspEmpty').hidden = !!h; el.hidden = st.fs && !h; if (!h) return;
+  const el = $('#insp');
+  let h = st.insp ? (st.pin || st.hov || st.seen) : null; if (h && !BYID[h.t.id]) h = null;
+  el.hidden = !h; if (!h) return;
   const t = BYID[h.t.id], d = t.data || t.get(), done = isDone(t); let mn = Infinity, mx = -Infinity; for (const v of d){ mn = Math.min(mn, v); mx = Math.max(mx, v); }
   const kind = t.kind === 'p' ? '参数' : (t.kind === 's' ? '状态' : '激活'), shape = t.heads > 1 ? `${t.heads}×${t.rows}×${t.cols}` : (t.rows > 1 && t.cols > 1 ? `${t.rows}×${t.cols}` : String(Math.max(t.rows, t.cols)));
   $('#inspTitle').textContent = t.long || t.label || t.id;
@@ -780,9 +837,10 @@ function renderInsp(){
    五、导航、时间步、输入
    ===================================================================== */
 /* 四周被界面占掉的像素；镜头取景时避开它们 */
-const PAD = () => st.fs ? {l: 14, r: 14, t: 34, b: 92} : {l: 14, r: st.insp && vw >= 1200 ? 340 : 14, t: 64, b: vw > 760 ? 136 : 160};
-function boxPpu(df, dx){ const m = PAD(); return Math.min((vw - m.l - m.r) / (df * 1.05), (vh - m.t - m.b) / (dx * Math.cos(goal.pitch) * 1.08)); }
+const PAD = () => ({l: 14, r: st.pin && vw >= 1200 ? 340 : 14, t: st.fs ? 26 : 62, b: 158});
+function boxPpu(df, dx){ const m = PAD(); return Math.min((vw - m.l - m.r) / (df * 1.1), (vh - m.t - m.b) / (dx * Math.cos(goal.pitch) * 1.12)); }
 function flyTo(g){
+  goal.pitch = PITCH0;
   const m = PAD(), cp = Math.cos(goal.pitch), ppu = boxPpu(g.f1 - g.f0, g.x1 - g.x0);
   goal.dist = clamp(vh / (2 * TH * ppu), 80, 16000); goal.yaw = YAW0;
   const ox = (m.l + vw - m.r) / 2 - vw / 2, oy = (m.t + vh - m.b) / 2 - vh / 2;
@@ -836,15 +894,40 @@ function chipText(g){
   if (g === 4) return STAGE[o.stage];
   return BYID[o.id].label || o.id;
 }
+/* 每一步用一句话说清在做什么 */
+const CAP = {
+  emb: '取出这个 token 的词向量，归一化后放进残差流，也就是最上面那条贯穿全图的线。',
+  shift: '把当前输入和上一步的输入按比例混合，分成 r、k、v、w、a、g 六路。',
+  proj: '六路各过一个线性层：r 决定读什么，k 和 v 决定写什么，w 决定旧记忆留多少，a 决定擦掉多少，g 是输出门。',
+  key: '把 k 归一化成擦除方向 kk，再按 a 调整写入用的 k。',
+  state: '更新状态：旧状态乘 w 衰减，沿 kk 擦掉一部分，再写入 v·kᵀ。状态是唯一从上一步带到下一步的东西。',
+  read: '用 r 从新状态里读出结果，归一化，过输出门 g，得到 TimeMix 的输出。',
+  res: '把这个模块的输出加回残差流。',
+  shift2: '同样先把当前输入和上一步的输入混合。',
+  ffn: '放大到 4 倍宽，取 relu 的平方，再压回原来的宽度。',
+  out: '最后归一化，乘输出矩阵得到每个 token 的分数，softmax 变成概率。'
+};
+function caption(){
+  const s = cur(), tok = VOCAB[s.tok], arg = VOCAB[s.arg], tip2 = '<span class="tip2">滚轮缩放 · 拖动平移 · 右键旋转 · 指针放到方块上看数值</span>';
+  if (st.ex === 0) return `<b>t=${st.t}　读入“${tok}”</b>按空格或“下一步”开始计算。板子后面是之前每一步留下的状态。${tip2}`;
+  if (st.ex >= ORD.length){
+    const nxt = st.t + 1 < steps.length ? VOCAB[steps[st.t + 1].tok] : null;
+    return `<b>t=${st.t}　“${tok}” → “${arg}”</b>这一步算完了，模型预测下一个是“${arg}”` + (nxt == null ? '。按空格从头看一遍。' : (nxt === arg ? '，和实际的下一个一致。' : `，实际的下一个是“${nxt}”。`)) + (nxt == null ? tip2 : '各层的状态留给下一步用。');
+  }
+  const o = ORD[st.ex - 1], inBlk = o.blk[0] === 'b', tm = o.mod.endsWith('tm'), mod = inBlk ? `Block ${o.mod[1]} · ${tm ? 'TimeMix' : 'ChannelMix'}` : blkName(o.mod);
+  if (inBlk && st.G <= 2) return `<b>${blkName(o.blk)}</b>一个 Block 做两件事：TimeMix 读写记忆，ChannelMix 对每个通道做非线性变换。`;
+  if (inBlk && st.G === 3) return `<b>${mod}</b>` + (tm ? '用当前输入更新这一层的状态，再从状态里读出结果。' : '不看别的时间步，只对每个通道做一次非线性变换。');
+  return `<b>${mod}${inBlk ? ' · ' + STAGE[o.stage] : ''}</b>${CAP[o.stage === 'shift' && !tm ? 'shift2' : o.stage]}` + (st.G === 5 ? `<i>${BYID[o.id].long || BYID[o.id].label}</i>` : '');
+}
 function syncExec(){
   const n = ORD.length;
-  $('#crumbs').innerHTML = [1, 2, 3, 4, 5].map(g => `<li class="${g === st.G ? 'on' : ''}${st.ex === 0 && g > 1 ? ' pending' : ''}" data-g="${g}"><button class="arr" type="button" data-d="-1" aria-label="上一个${LEVELS[g]}">‹</button><button class="name" type="button" title="按这一级前进"><small>${LEVELS[g]}</small><span>${chipText(g)}</span></button><button class="arr" type="button" data-d="1" aria-label="下一个${LEVELS[g]}">›</button></li>`).join('');
+  document.querySelectorAll('#gran button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.g === st.G))); $('#cap').innerHTML = caption();
   document.querySelectorAll('#toks button').forEach((b, i) => { b.className = i === st.t ? 'cur' : (i < st.t ? 'done' : ''); });
   const cb = document.querySelector('#toks .cur'); if (cb && cb.scrollIntoView) cb.scrollIntoView({block: 'nearest', inline: 'nearest'});
   $('#scrubFill').style.width = $('#scrubKnob').style.left = (st.ex / n * 100) + '%';
   $('#scrub').setAttribute('aria-valuenow', st.ex); $('#scrub').setAttribute('aria-valuemax', n);
   $('#tprev').disabled = st.t === 0 && st.ex === 0;
-  $('#tnext').textContent = st.t === steps.length - 1 && st.ex >= n ? '从头执行 ↺' : `下一个${LEVELS[st.G]} ▶`;
+  $('#tnext').textContent = st.t === steps.length - 1 && st.ex >= n ? '从头演示 ↺' : '下一步 ▶';
   if (st.pin){ st.pin = {t: BYID[st.pin.t.id], idx: st.pin.idx}; if (!st.pin.t) st.pin = null; }
   renderInsp();
 }
@@ -864,7 +947,6 @@ function seekEx(ex, lvl){
 }
 /* 画面缩放到多细，步长就跟到多细 */
 function levelFromView(){
-  if (goal.tx > TLX - 6) return 1;
   const ppu = vh / (2 * TH * goal.dist), pb = boxPpu(162, 200), pm = boxPpu(106, 168), ps = boxPpu(22, 44), pt = boxPpu(14, 30);
   return ppu < pb * 0.72 ? 1 : (ppu < Math.sqrt(pb * pm) ? 2 : (ppu < Math.sqrt(pm * ps) ? 3 : (ppu < Math.sqrt(ps * pt) ? 4 : 5)));
 }
@@ -913,12 +995,7 @@ $('#play').addEventListener('click', () => {
 });
 $('#tprev').addEventListener('click', () => { stopPlay(); execPrev(); });
 $('#tnext').addEventListener('click', () => { stopPlay(); execNext(); });
-$('#crumbs').addEventListener('click', e => {
-  const b = e.target.closest('button'), li = e.target.closest('li'); if (!b || !li) return; stopPlay();
-  const g = +li.dataset.g;
-  if (b.classList.contains('arr')){ st.G = g; if (+b.dataset.d > 0) execNext(); else execPrev(); }
-  else setG(g);
-});
+$('#gran').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; stopPlay(); setG(+b.dataset.g); });
 $('#toks').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; stopPlay(); setT(+b.dataset.t); if (st.follow) home(); });
 $('#infoGo').addEventListener('click', () => { if (st.pin && st.pin.t.ord >= 0){ stopPlay(); seekEx(st.pin.t.ord + 1, 5); } });
 { /* 进度条：按下或拖动，直接定位到这个时间步里的第几个张量 */
@@ -933,7 +1010,7 @@ $('#infoGo').addEventListener('click', () => { if (st.pin && st.pin.t.ord >= 0){
 $('#follow').addEventListener('click', () => { st.follow = !st.follow; $('#follow').setAttribute('aria-pressed', String(st.follow)); });
 $('#append').addEventListener('click', () => { stopPlay(); if (st.text.length >= 20) return; const s = st.text + VOCAB[steps[steps.length - 1].arg]; seqEl.value = s; run(s, false); });
 
-const ptrs = new Map(); let down = null, pinch = null, moved = false;
+const ptrs = new Map(); let down = null, pinch = null, moved = false, seenT = 0;
 const local = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 function zoomBy(f, px, py){
   const h0 = px == null ? null : groundHit(px, py, goal);
@@ -963,7 +1040,7 @@ canvas.addEventListener('pointermove', e => {
     return;
   }
   if (e.pointerType === 'touch') return;
-  { const h = cellAt(p[0], p[1]), ch = !h !== !st.hov || (h && (h.t !== st.hov.t || h.idx !== st.hov.idx)); st.hov = h; if (h) st.seen = h; canvas.classList.toggle('cell', !!h); if (ch){ if (!st.pin) $('#insp').classList.toggle('left', p[0] > vw - 350 && p[1] < 560); renderInsp(); } }
+  { const h = cellAt(p[0], p[1]), ch = !h !== !st.hov || (h && (h.t !== st.hov.t || h.idx !== st.hov.idx)); st.hov = h; if (h) st.seen = h; canvas.classList.toggle('cell', !!h); if (ch){ clearTimeout(seenT); if (!h) seenT = setTimeout(() => { st.seen = null; renderInsp(); }, 650); if (!st.pin) $('#insp').classList.toggle('left', p[0] > vw - 350 && p[1] < 560); renderInsp(); } }
   if (st.hov){ tip.textContent = describe(st.hov); tip.hidden = false; tip.style.transform = `translate(${clamp(p[0] + 16, 4, vw - tip.offsetWidth - 6)}px,${p[1] > 90 ? p[1] - tip.offsetHeight - 12 : p[1] + 18}px)`; }
   else tip.hidden = true;
 });
@@ -980,7 +1057,7 @@ function endPtr(e){
   }
 }
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-canvas.addEventListener('pointerleave', () => { st.hov = null; tip.hidden = true; renderInsp(); });
+canvas.addEventListener('pointerleave', () => { st.hov = null; tip.hidden = true; clearTimeout(seenT); seenT = setTimeout(() => { st.seen = null; renderInsp(); }, 650); renderInsp(); });
 canvas.addEventListener('wheel', e => { e.preventDefault(); const p = local(e); userZoom(Math.exp(clamp(e.deltaY, -120, 120) * (e.ctrlKey ? 0.01 : 0.0022)), p[0], p[1]); }, {passive: false});
 canvas.addEventListener('dblclick', e => { const p = local(e); userZoom(0.5, p[0], p[1]); });
 window.addEventListener('keydown', e => {
@@ -1003,7 +1080,7 @@ function drawMini(){
   if (miniCv.width !== Wp || miniCv.height !== Hp){ miniCv.width = Wp; miniCv.height = Hp; }
   const g = miniCv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, m.W, m.H);
   const X = f => m.ox + f * m.s, Y = x => m.oy + x * m.s;
-  for (const t of TS){ g.fillStyle = !t.done ? css(COL.line) : (t.kind === 's' ? css(COL.state) : (t.kind === 'p' ? css(COL.muted, 0.4) : css(COL.ink, 0.75))); g.fillRect(X(t.f), Y(t.x), Math.max(1, t.d * m.s), Math.max(1, t.w * m.s)); }
+  for (const t of TS){ if (t.vis === false) continue; g.fillStyle = !t.done ? css(COL.line) : (t.kind === 's' ? css(COL.state) : (t.kind === 'p' ? css(COL.muted, 0.4) : css(COL.ink, 0.75))); g.fillRect(X(t.f), Y(t.x), Math.max(1, t.d * m.s), Math.max(1, t.w * m.s)); }
   g.lineWidth = 1; for (const gr of GROUPS){ g.strokeStyle = css(COL.muted, gr.lvl ? 0.45 : 0.9); g.strokeRect(Math.round(X(gr.f0)) + 0.5, Math.round(Y(gr.x0)) + 0.5, Math.round((gr.f1 - gr.f0) * m.s), Math.round((gr.x1 - gr.x0) * m.s)); }
   const pts = [[0, 0], [vw, 0], [vw, vh], [0, vh]].map(p => groundHit(p[0], p[1], cam));
   if (pts.every(Boolean)){ g.beginPath(); pts.forEach((p, i) => { const x = X(-p[1]), y = Y(p[0]); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); g.fillStyle = css(COL.accent, 0.07); g.fill(); g.strokeStyle = css(COL.accent); g.lineWidth = 1.5; g.stroke(); }
@@ -1035,9 +1112,6 @@ function setFs(on){
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (!fsEl() && st.fs) setFs(false); });
 $('#fsBtn').addEventListener('click', () => setFs(!st.fs));
 $('#fit').addEventListener('click', () => { home(); st.G = 1; syncExec(); });
-$('#zin').addEventListener('click', () => userZoom(0.7));
-$('#zout').addEventListener('click', () => userZoom(1.4));
-$('#inspBtn').addEventListener('click', () => { st.insp = !st.insp; $('#inspBtn').setAttribute('aria-pressed', String(st.insp)); renderInsp(); });
 $('#inspX').addEventListener('click', () => { st.pin = null; st.seen = null; renderInsp(); });
 $('#helpBtn').addEventListener('click', () => { const o = $('#help').hidden; $('#help').hidden = !o; $('#helpBtn').setAttribute('aria-expanded', String(o)); });
 
@@ -1047,7 +1121,7 @@ function resize(){
   if (w === vw && h === vh) return;
   vw = w; vh = h; const Wp = Math.round(w * dpr), Hp = Math.round(h * dpr);
   if (canvas.width !== Wp || canvas.height !== Hp){ canvas.width = Wp; canvas.height = Hp; }
-  if (first){ home(); Object.assign(cam, goal); } else if (st.G === 1) home();
+  if (first){ home(); Object.assign(cam, goal); if (!matchMedia('(prefers-reduced-motion: reduce)').matches){ cam.dist *= 1.45; cam.yaw += 0.5; cam.pitch = 1.12; ease = 0.045; setTimeout(() => { ease = 0.18; }, 1700); } } else if (st.G === 1) home();
 }
 function frame(){
   resize(); updateCamera();
@@ -1055,7 +1129,7 @@ function frame(){
   drawDynamic(); drawMini();
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.clearColor(COL.bg[0], COL.bg[1], COL.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.uniformMatrix4fv(uM, false, VP);
+  gl.uniformMatrix4fv(uM, false, VP); gl.uniform3f(uF, COL.bg[0], COL.bg[1], COL.bg[2]);
   gl.disable(gl.BLEND); gl.depthMask(true);
   gl.bindBuffer(gl.ARRAY_BUFFER, sbuf); bindAttr(); gl.drawArrays(gl.TRIANGLES, 0, ns);
   gl.bindBuffer(gl.ARRAY_BUFFER, dbuf); bindAttr();
@@ -1066,8 +1140,7 @@ function frame(){
 
 /* ---------- 启动 ---------- */
 $('#cfg').textContent = `n_layer=${L} · n_embd=${C} · n_head=${H} · head_size=${N} · vocab=${V}`;
-$('#voc').textContent = 'a2 写入 a→2 · ?a 查询 a';
-st.insp = window.innerWidth >= 760; $('#inspBtn').setAttribute('aria-pressed', String(st.insp));
+st.insp = window.innerWidth >= 760;
 readTheme();
 new MutationObserver(readTheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readTheme);
